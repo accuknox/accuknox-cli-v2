@@ -147,8 +147,9 @@ type ClusterConfig struct {
 	CaCert         string `json:"ca_cert,omitempty"`
 	RMQCredentials string `json:"rmq_credentials,omitempty"`
 
-	RMQTopicPrefix    string `json:"rmq_topic_prefix,omitempty"`
-	RMQConnectionName string `json:"rmq_connection_name,omitempty"`
+	RMQTopicPrefix    string                       `json:"rmq_topic_prefix,omitempty"`
+	RMQConnectionName string                       `json:"rmq_connection_name,omitempty"`
+	RMQExchanges      map[string]RMQExchangeConfig `json:"rmq_exchanges,omitempty"`
 
 	Tls                  TLS          `json:"tls,omitempty"`
 	Splunk               SplunkConfig `json:"splunk,omitempty"`
@@ -182,6 +183,13 @@ type ClusterConfig struct {
 	ForceRecreate     bool            `json:"force_recreate,omitempty"`
 
 	KubeArmorHealthPort int64 `json:"kubearmor_health_port,omitempty"`
+}
+
+// RMQExchangeConfig overrides exchange settings for a single message stream.
+// Empty fields retain the default exchange name or type.
+type RMQExchangeConfig struct {
+	Name string `json:"name,omitempty"`
+	Type string `json:"type,omitempty"`
 }
 
 type ImageScanConfig struct {
