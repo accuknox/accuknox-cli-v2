@@ -255,6 +255,7 @@ func CreateClusterConfig(clusterType ClusterType, userConfigPath string, vmMode 
 // TODO: handle complex configuration
 func (cc *ClusterConfig) PrintJoinCommand() {
 	command := "knoxctl onboard vm node --summary-schema-version=" + cc.summarySchema()
+	command += cc.rmqExchangeJoinFlags()
 
 	cpNodeAddr := cc.CPNodeAddr
 	if cc.CPNodeAddr == "" {
