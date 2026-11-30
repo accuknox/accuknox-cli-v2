@@ -83,7 +83,7 @@ func TestSummaryTemplates(t *testing.T) {
 				}
 			}
 			var kmux KmuxConfigTemplateArgs
-			populateKmuxArgs(&kmux, "feeder-service", common.KmuxSummaryFileName, "test", "host", "conn", schema)
+			cc.populateKmuxArgs(&kmux, "feeder-service", common.KmuxSummaryFileName, "test", "host", "conn")
 			if kmux.QueueName != "test-summary-"+schema+"-feeder-service" {
 				t.Fatal(kmux.QueueName)
 			}

@@ -144,6 +144,7 @@ var joinNodeCmd = &cobra.Command{
 		vmConfigs.FeederMessageStore = feederMessageStore
 		vmConfigs.VMAdapterMessageStore = vmAdapterMessageStore
 		vmConfigs.SumengineMessageStore = sumengineMessageStore
+		applyRMQExchangeFlags(vmConfigs)
 		vmConfigs.SummarySchemaVersion = summarySchemaVersion
 		if err := vmConfigs.ValidateSummarySchema(); err != nil {
 			return err

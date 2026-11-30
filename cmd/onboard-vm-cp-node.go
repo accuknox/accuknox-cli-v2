@@ -142,6 +142,7 @@ var cpNodeCmd = &cobra.Command{
 		vmConfig.FeederMessageStore = feederMessageStore
 		vmConfig.VMAdapterMessageStore = vmAdapterMessageStore
 		vmConfig.SumengineMessageStore = sumengineMessageStore
+		applyRMQExchangeFlags(vmConfig)
 		vmConfig.SummarySchemaVersion = summarySchemaVersion
 		if err := vmConfig.ValidateSummarySchema(); err != nil {
 			return err
