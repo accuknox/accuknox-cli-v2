@@ -25,6 +25,11 @@
                     "version": "1.7.4",
                     "platform": "linux-amd64",
                     "md5": "b23aa9aa62b021d040babaa5ced4c5c4"
+                },
+                {
+                    "version": "1.7.5",
+                    "platform": "linux-amd64",
+                    "md5": "0c9e6e1d5b09140de84f6187438372d1"
                 }
             ]
         },
@@ -126,6 +131,11 @@
                     "version": "0.1.30",
                     "platform": "linux-amd64",
                     "md5": "2cd0639ab093e499dcefd3a237f6cb9d"
+                },
+                {
+                    "version": "0.2.1",
+                    "platform": "linux-amd64",
+                    "md5": "0d56cec0513f3c7232c668fc403be048"
                 }
             ]
         },
@@ -139,6 +149,11 @@
                     "version": "0.3.23",
                     "platform": "linux-amd64",
                     "md5": "93aa865765756c8fa519dae9206aad81"
+                },
+                {
+                    "version": "0.3.29",
+                    "platform": "linux-amd64",
+                    "md5": "0a6b757c5d63d1e6a3a4ba479f9e2a21"
                 }
             ]
         },
@@ -167,6 +182,16 @@
                     "version": "0.10.11",
                     "platform": "linux-amd64",
                     "md5": "916c4a185bafce8b794a22293eb64a48"
+                },
+                {
+                    "version": "0.12.1",
+                    "platform": "linux-amd64",
+                    "md5": "467b867ecfc77aeebee5674c73cc46cb"
+                },
+                {
+                    "version": "0.12.0",
+                    "platform": "linux-amd64",
+                    "md5": "545e198e8e2915c9394d696487881294"
                 }
             ]
         },
@@ -213,6 +238,11 @@
                     "version": "0.9.11",
                     "platform": "linux-amd64",
                     "md5": "0ee53901440de98032b7489e1d7bf250"
+                },
+                {
+                    "version": "0.10.3",
+                    "platform": "linux-amd64",
+                    "md5": "9f2b4d58908aee3ac2fb199a476a21c7"
                 }
             ]
         },
@@ -231,6 +261,11 @@
                     "version": "0.5.3",
                     "platform": "linux-amd64",
                     "md5": "17ce25fe5b2307587410e9c0adc0b6a8"
+                },
+                {
+                    "version": "0.5.4",
+                    "platform": "linux-amd64",
+                    "md5": "e5e83de316ea3c1779f9c6a3f6b6c67a"
                 }
             ]
         },
@@ -254,6 +289,11 @@
                     "version": "0.8.17",
                     "platform": "linux-amd64",
                     "md5": "46a353b43ebc18936933f18acbce1013"
+                },
+                {
+                    "version": "0.9.3",
+                    "platform": "linux-amd64",
+                    "md5": "1ca63bca8de1280b602d0ec506d89e66"
                 }
             ]
         },
@@ -313,6 +353,16 @@
                     "version": "0.3.29",
                     "platform": "linux-amd64",
                     "md5": "5dff52e3c4d4d45c44cec597f29a8ce3"
+                },
+                {
+                    "version": "0.4.1",
+                    "platform": "linux-amd64",
+                    "md5": "8e22204e72c59b6ae117127ba4a2f1a2"
+                },
+                {
+                    "version": "0.4.0",
+                    "platform": "linux-amd64",
+                    "md5": "4ec7477e0d8f1637e96e090d1042d9d5"
                 }
             ]
         },
@@ -336,6 +386,16 @@
                     "version": "0.3.29",
                     "platform": "linux-amd64",
                     "md5": "46ea353e81351683490eda7af0155034"
+                },
+                {
+                    "version": "0.4.1",
+                    "platform": "linux-amd64",
+                    "md5": "be21b34de67ffc520bcc280e4f46f5d9"
+                },
+                {
+                    "version": "0.4.0",
+                    "platform": "linux-amd64",
+                    "md5": "3d848cb8b82ed836199a234be42f1e2d"
                 }
             ]
         }

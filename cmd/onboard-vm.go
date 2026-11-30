@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/accuknox/accuknox-cli-v2/pkg/onboard"
@@ -56,6 +57,7 @@ var (
 	rmqAddress string
 	nodeAddr   string
 
+	rmqExchanges      = map[string]*onboard.RMQExchangeConfig{}
 	rmqConnectionName string
 
 	sumEngineVisibility   string
@@ -212,6 +214,13 @@ func init() {
 	onboardVMCmd.PersistentFlags().StringVar(&splunk.Certificate, "splunk-cert", "", "Splunk certificate in base64 encoded format")
 	onboardVMCmd.PersistentFlags().BoolVar(&splunk.SkipTls, "splunk-skip-tls", false, "Skip tls verification")
 
+	for _, stream := range []string{"summary-v2", "summary-v3", "policy-v1", "policies", "state-event", "alerts", "logs", "annotation", "policies-list"} {
+		exchange := &onboard.RMQExchangeConfig{}
+		rmqExchanges[stream] = exchange
+		onboardVMCmd.PersistentFlags().StringVar(&exchange.Name, stream+"-exchange", "", fmt.Sprintf("RabbitMQ exchange name for %s (empty uses the default)", stream))
+		onboardVMCmd.PersistentFlags().StringVar(&exchange.Type, stream+"-exchange-type", "", fmt.Sprintf("RabbitMQ exchange type for %s (empty uses the default)", stream))
+	}
+
 	onboardVMCmd.PersistentFlags().StringVar(&rmqConnectionName, "rmq-connection-name", "", "Rabbitmq connection name")
 
 	onboardVMCmd.PersistentFlags().IntVar(&nodeStateRefreshTime, "node-state-refresh-time", 4, "Refresh time for node state (default 4 minutes)")
@@ -278,4 +287,24 @@ func init() {
 	onboardVMCmd.PersistentFlags().DurationVar(&policiesListRefreshTime, "policies-list-refresh-time", 5*time.Minute, "policies list refresh time")
 
 	onboardCmd.AddCommand(onboardVMCmd)
+}
+
+// Preserve existing overrides when the corresponding CLI flag is omitted.
+func applyRMQExchangeFlags(cc *onboard.ClusterConfig) {
+	for stream, exchange := range rmqExchanges {
+		if exchange.Name == "" && exchange.Type == "" {
+			continue
+		}
+		if cc.RMQExchanges == nil {
+			cc.RMQExchanges = make(map[string]onboard.RMQExchangeConfig)
+		}
+		value := cc.RMQExchanges[stream]
+		if exchange.Name != "" {
+			value.Name = exchange.Name
+		}
+		if exchange.Type != "" {
+			value.Type = exchange.Type
+		}
+		cc.RMQExchanges[stream] = value
+	}
 }

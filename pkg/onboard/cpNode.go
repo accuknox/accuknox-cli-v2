@@ -317,7 +317,7 @@ func (ic *InitConfig) InitializeControlPlane() error {
 		}
 		// generate kmux config only if it exists for this agent
 		if agentObj.kmuxConfigPath != "" {
-			populateKmuxArgs(&kmuxConfigArgs, agentObj.agentName, agentObj.kmuxConfigFileName, ic.TCArgs.RMQTopicPrefix, tcArgs.Hostname, ic.RMQConnectionName, ic.summarySchema())
+			ic.populateKmuxArgs(&kmuxConfigArgs, agentObj.agentName, agentObj.kmuxConfigFileName, ic.TCArgs.RMQTopicPrefix, tcArgs.Hostname, ic.RMQConnectionName)
 			kmuxConfigArgs.UseCaFile = useCaFile(&tcArgs, agentObj.agentName, "")
 			if _, err := copyOrGenerateFile(ic.UserConfigPath, agentConfigPath, agentObj.kmuxConfigFileName, sprigFuncs, agentObj.kmuxConfigTemplateString, kmuxConfigArgs); err != nil {
 				return err
@@ -420,7 +420,7 @@ func populateAgentArgs(tcArgs *TemplateConfigArgs, configDir string) {
 	tcArgs.PoliciesListKmuxConfig = fmt.Sprintf("%s/%s/%s", common.InContainerConfigDir, configDir, common.KmuxPoliciesListFileName)
 }
 
-func populateKmuxArgs(kmuxConfigArgs *KmuxConfigTemplateArgs, agentName, kmuxFile, prefix, hostname, connName string, schema ...string) {
+func (cc *ClusterConfig) populateKmuxArgs(kmuxConfigArgs *KmuxConfigTemplateArgs, agentName, kmuxFile, prefix, hostname, connName string) {
 	if prefix == "" {
 		prefix = "agents"
 	}
@@ -442,8 +442,21 @@ func populateKmuxArgs(kmuxConfigArgs *KmuxConfigTemplateArgs, agentName, kmuxFil
 		kmuxConfigArgs.ExchangeName = prefix
 	}
 
+	stream := common.QueueName[kmuxFile]
+	if kmuxFile == common.KmuxSummaryFileName || (kmuxFile == common.KmuxConfigFileName && agentName == "sumengine") {
+		stream = "summary-" + cc.summarySchema()
+	}
+	// Apply each override independently so an omitted value keeps its default.
+	exchange := cc.RMQExchanges[stream]
+	if exchange.Name != "" {
+		kmuxConfigArgs.ExchangeName = exchange.Name
+	}
+	if exchange.Type != "" {
+		kmuxConfigArgs.ExchangeType = exchange.Type
+	}
+
 	if qn, ok := common.QueueName[kmuxFile]; ok {
-		if kmuxFile == common.KmuxSummaryFileName && len(schema) > 0 && schema[0] == "v3" {
+		if kmuxFile == common.KmuxSummaryFileName && cc.summarySchema() == "v3" {
 			qn = "summary-v3"
 		}
 		kmuxConfigArgs.QueueName = fmt.Sprintf("%s-%s", prefix, qn)
