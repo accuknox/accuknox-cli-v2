@@ -149,6 +149,7 @@ services:
       - "/sys/kernel/security:/sys/kernel/security"
       - "/sys/kernel/debug:/sys/kernel/debug"
       - "/etc/apparmor.d:/etc/apparmor.d"
+      - "/etc/machine-id:/etc/machine-id:ro"
       - "/var/run/docker.sock:/var/run/docker.sock"
       - "/run/docker:/run/docker"
       - "/var/lib/docker:/var/lib/docker"
