@@ -1213,80 +1213,33 @@ func ConvertCronToSystemd(schedule string) (string, error) {
 	return finalSchedule, nil
 }
 
-func GetSystemdServiceStatus(name string) (string, error) {
-	ctx := context.Background()
-	status := ""
-	// Connect to systemd dbus
-	conn, err := dbus.NewWithContext(ctx)
-	if err != nil {
-		return "", fmt.Errorf("failed to connect to systemd: %v", err)
+func agentRestartServices() []string {
+	var config ClusterConfig
+	config.CreateSystemdServiceObjects()
+	services := []string{"omni.service"}
+	for _, service := range config.SystemdServiceObjects {
+		if service.ServiceName != "" {
+			services = append(services, service.ServiceName)
+		}
 	}
-	defer conn.Close()
-
-	props, err := conn.GetUnitPropertiesContext(ctx, name)
-	if err != nil {
-		return "", fmt.Errorf("failed to get properties for service %s: %v", name, err)
-	}
-	status, ok := props["ActiveState"].(string)
-	if !ok {
-		return "", fmt.Errorf("could not interpret ActiveState for %s", name)
-	}
-
-	return status, nil
+	slices.Sort(services)
+	return slices.Compact(services)
 }
 
 func ResetRestartCount(exclude map[string]bool) error {
-	pseudoCC := new(ClusterConfig)
-	pseudoCC.CreateSystemdServiceObjects()
+	if runtime.GOOS == "linux" && os.Geteuid() != 0 {
+		return fmt.Errorf("resetting systemd restart counters requires administrator privileges: %w", os.ErrPermission)
+	}
 
-	for _, obj := range pseudoCC.SystemdServiceObjects {
-		if obj.ServiceName == "" || exclude[obj.ServiceName] {
+	var failures []error
+	for _, service := range agentRestartServices() {
+		if exclude[service] || exclude[strings.TrimSuffix(service, ".service")] {
 			continue
 		}
-		if err := ResetRestartCounter(obj.ServiceName); err != nil {
-			fmt.Printf("failed to reset restart counter for %v : %v\n", obj.ServiceName, err)
+		if err := ResetRestartCounter(service); err != nil {
+			failures = append(failures, err)
 		}
 	}
 
-	return nil
-}
-func ResetRestartCounter(service string) error {
-	if service == "" {
-		return nil
-	}
-	ctx := context.Background()
-
-	dConn, err := dbus.NewWithContext(ctx)
-	if err != nil {
-		return fmt.Errorf("failed to connect to systemd: %v", err)
-	}
-	defer dConn.Close()
-
-	err = dConn.ResetFailedUnitContext(ctx, service)
-	if err != nil {
-		fmt.Printf("failed to reset restart counter for %s: %v\n", service, err)
-		return nil
-	}
-
-	err = dConn.ReloadContext(ctx)
-	if err != nil {
-		return fmt.Errorf("failed to reload systemd configuration: %v", err)
-	}
-
-	ch := make(chan string, 1)
-	_, err = dConn.StartUnitContext(ctx, service, "replace", ch)
-	if err != nil {
-		return fmt.Errorf("failed to start %s: %v", service, err)
-	}
-
-	select {
-	case msg := <-ch:
-		if msg != "done" {
-			return fmt.Errorf("failed to start %s: %v", service, err)
-		}
-	case <-time.After(20 * time.Second):
-		return fmt.Errorf("timeout waiting for %s to start", service)
-	}
-
-	return nil
+	return errors.Join(failures...)
 }
