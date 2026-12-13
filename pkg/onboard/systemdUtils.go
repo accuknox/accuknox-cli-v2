@@ -1314,3 +1314,42 @@ func isSystemdUnitNotLoaded(err error) bool {
 	}
 	return false
 }
+
+func GetSystemdServiceStatus(name string) (string, error) {
+	ctx := context.Background()
+	status := ""
+	// Connect to systemd dbus
+	conn, err := dbus.NewWithContext(ctx)
+	if err != nil {
+		return "", fmt.Errorf("failed to connect to systemd: %v", err)
+	}
+	defer conn.Close()
+
+	props, err := conn.GetUnitPropertiesContext(ctx, name)
+	if err != nil {
+		return "", fmt.Errorf("failed to get properties for service %s: %v", name, err)
+	}
+	status, ok := props["ActiveState"].(string)
+	if !ok {
+		return "", fmt.Errorf("could not interpret ActiveState for %s", name)
+	}
+
+	return status, nil
+}
+
+// PrintAgentRestartCounts reads counters without starting or resetting services.
+func PrintAgentRestartCounts(ctx context.Context, out io.Writer, exclude map[string]bool) error {
+	conn, err := dbus.NewWithContext(ctx)
+	if err != nil {
+		return fmt.Errorf("failed to connect to systemd: %w", err)
+	}
+	defer conn.Close()
+	read := func(ctx context.Context, service string) (map[string]any, error) {
+		properties, err := conn.GetAllPropertiesContext(ctx, service)
+		if isSystemdUnitNotLoaded(err) {
+			return nil, errRestartUnitNotLoaded
+		}
+		return properties, err
+	}
+	return printAgentRestartCounts(ctx, out, agentRestartServices(), exclude, read)
+}
