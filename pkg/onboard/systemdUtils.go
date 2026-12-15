@@ -821,28 +821,51 @@ func DeboardSystemd(nodeType NodeType) error {
 	pseudoCC := new(ClusterConfig)
 	pseudoCC.CreateSystemdServiceObjects()
 
+	var failures []error
 	for _, obj := range pseudoCC.SystemdServiceObjects {
 		if obj.ServiceName == "" {
+			continue
+		}
+		failureCount := len(failures)
+		installed := false
+		for _, path := range []string{cm.SystemdDir + obj.ServiceName, obj.AgentDir, cm.LogrotateDir + obj.PackageName} {
+			if _, err := os.Lstat(path); err == nil {
+				installed = true
+			} else if !os.IsNotExist(err) {
+				failures = append(failures, err)
+			}
+		}
+		if !installed {
 			continue
 		}
 		err := StopSystemdService(obj.ServiceName, false, false)
 		if err != nil {
 			logger.Error("error stopping %s: %s", obj.ServiceName, err)
+			failures = append(failures, fmt.Errorf("removing %s: %w", obj.ServiceName, err))
 			continue
 		}
 
-		Deletedir(obj.AgentDir)
-		// Delete Logrotate Files
-		Deletedir(cm.LogrotateDir + obj.PackageName)
+		for _, path := range []string{obj.AgentDir, cm.LogrotateDir + obj.PackageName} {
+			if _, err := os.Lstat(path); os.IsNotExist(err) {
+				continue
+			}
+			if err := os.RemoveAll(path); err != nil {
+				failures = append(failures, err)
+			}
+		}
+		if len(failures) == failureCount {
+			logger.PrintSuccess("%s removed successfully.", obj.AgentName)
+		}
 	}
 
 	knoxctlDir := filepath.Clean(filepath.Join(cm.SystemdKnoxctlDir, cm.KnoxctlConfigFilename))
 	err := os.Remove(knoxctlDir)
-	if err != nil {
+	if err != nil && !os.IsNotExist(err) {
 		logger.Warn("Failed to remove dir %s: %s", knoxctlDir, err.Error())
+		failures = append(failures, err)
 	}
 
-	return nil
+	return errors.Join(failures...)
 }
 
 func CheckInstalledSystemdServices() ([]string, error) {

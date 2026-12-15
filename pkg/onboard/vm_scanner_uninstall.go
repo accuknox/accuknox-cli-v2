@@ -79,6 +79,8 @@ func uninstallVMScanner(ctx context.Context, unitDirs, dataPaths []string, run v
 		} else if !os.IsNotExist(err) {
 			cleanupErrors = append(cleanupErrors, fmt.Errorf("checking %s: %w", path, err))
 			continue
+		} else {
+			continue
 		}
 		if err := os.RemoveAll(path); err != nil {
 			cleanupErrors = append(cleanupErrors, fmt.Errorf("removing %s: %w", path, err))

@@ -13,18 +13,22 @@ import (
 	cm "github.com/accuknox/accuknox-cli-v2/pkg/common"
 	"github.com/accuknox/accuknox-cli-v2/pkg/logger"
 	"github.com/accuknox/accuknox-cli-v2/pkg/onboard"
-	"github.com/accuknox/accuknox-cli-v2/pkg/privilege"
 	"github.com/fatih/color"
 	dockerContainerTypes "github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/client"
 )
 
-func Deboard(nodeType onboard.NodeType, vmMode onboard.VMMode, dryRun bool) (string, error) {
+func Deboard(nodeType onboard.NodeType, vmMode onboard.VMMode, dryRun bool) (configDir string, resultErr error) {
 	fmt.Println(color.MagentaString("Deboarding VM in mode %s...", vmMode))
 	if dryRun {
 		fmt.Println("Dry run: no installed resources will be removed.")
 		return "", nil
 	}
+	defer func() {
+		if vmMode == onboard.VMMode_Docker || vmMode == onboard.VMMode_Systemd {
+			resultErr = errors.Join(resultErr, cleanupAppArmorProfiles())
+		}
+	}()
 
 	// check for systemd installation
 	switch vmMode {
@@ -93,7 +97,16 @@ func Deboard(nodeType onboard.NodeType, vmMode onboard.VMMode, dryRun bool) (str
 					"--volumes")
 			}
 			if err != nil {
-				return configPath, fmt.Errorf("error: %s", err.Error())
+				// Compose may stop at a failure. Still attempt the remaining
+				// containers individually before reporting the collected errors.
+				failures := []error{fmt.Errorf("removing Docker agents: %w", err)}
+				containers, volumes, listErr := GetInstalledObjects()
+				if listErr != nil {
+					failures = append(failures, listErr)
+				} else {
+					failures = append(failures, removeInstalledObjects(containers, volumes, nil))
+				}
+				return configPath, errors.Join(failures...)
 			}
 		}
 
@@ -163,27 +176,31 @@ func removeInstalledObjects(installedContainers map[string]dockerContainerTypes.
 	}
 	defer dockerClient.Close()
 
+	var failures []error
 	for _, name := range orderedContainerNames {
 		if container, ok := installedContainers[name]; ok {
-			removeContainer(dockerClient, container.Names[0], container.ID)
+			failures = append(failures, removeContainer(dockerClient, container.Names[0], container.ID))
 			delete(installedContainers, name)
 		}
 	}
 
 	for _, container := range installedContainers {
-		removeContainer(dockerClient, container.Names[0], container.ID)
+		failures = append(failures, removeContainer(dockerClient, container.Names[0], container.ID))
 	}
 	for _, volume := range installedVolumes {
 		fmt.Printf("Removing volume %s...\n", volume)
 		if _, err := dockerClient.VolumeRemove(context.Background(), volume, client.VolumeRemoveOptions{Force: true}); err != nil {
 			fmt.Println(color.YellowString("Failed to remove volume %s: %s", volume, err.Error()))
+			failures = append(failures, fmt.Errorf("removing volume %s: %w", volume, err))
+		} else {
+			logger.PrintSuccess("Volume %s removed successfully.", volume)
 		}
 	}
 
-	return nil
+	return errors.Join(failures...)
 }
 
-func removeContainer(dockerClient *client.Client, containerName string, containerID string) {
+func removeContainer(dockerClient *client.Client, containerName string, containerID string) error {
 	containerName = strings.TrimPrefix(containerName, "/")
 	fmt.Printf("Stopping container %s...\n", containerName)
 	_, err := dockerClient.ContainerStop(context.Background(), containerID, client.ContainerStopOptions{})
@@ -195,7 +212,10 @@ func removeContainer(dockerClient *client.Client, containerName string, containe
 	_, err = dockerClient.ContainerRemove(context.Background(), containerID, client.ContainerRemoveOptions{})
 	if err != nil {
 		fmt.Println(color.YellowString("Failed to remove container %s: %s", containerName, err.Error()))
+		return fmt.Errorf("removing container %s: %w", containerName, err)
 	}
+	logger.PrintSuccess("Container %s removed successfully.", containerName)
+	return nil
 }
 
 func UninstallRRA() error {
@@ -207,16 +227,15 @@ func UninstallRRA() error {
 	}
 	if exists {
 		fmt.Println(color.BlueString("RRA found running in systemd mode"))
-		rraFiles := []string{"accuknox-rra.service", "accuknox-rra.timer"}
+		rraFiles := []string{"accuknox-rra.timer", "accuknox-rra.service"}
 		for _, file := range rraFiles {
 			err := onboard.StopSystemdService(file, false, true)
 			if err != nil {
 				logger.Error("error stopping %s: %s\n", file, err)
 				return err
 			}
-			onboard.Deletedir(cm.RRAPath)
 		}
-		return err
+		return os.RemoveAll(cm.RRAPath)
 	}
 
 	return deleteContainer(cm.RRA)
@@ -233,16 +252,15 @@ func UninstallImagescan() error {
 	// Delete systemd service
 	if exists {
 		fmt.Println(color.BlueString("Image scanner found running in systemd mode"))
-		imagescanFiles := []string{cm.Imagescan + ".service", cm.Imagescan + ".timer"}
+		imagescanFiles := []string{cm.Imagescan + ".timer", cm.Imagescan + ".service"}
 		for _, file := range imagescanFiles {
 			err := onboard.StopSystemdService(file, false, true)
 			if err != nil {
 				logger.Error("error stopping %s: %s\n", file, err)
 				return err
 			}
-			onboard.Deletedir(cm.ImageScanConfigPath)
 		}
-		return nil
+		return os.RemoveAll(cm.ImageScanConfigPath)
 	}
 
 	// Delete docker service
@@ -260,9 +278,6 @@ func deleteContainer(serviceName string) error {
 	err = deleteDockerScanner(ctx, cli, serviceName)
 	removed := err == nil
 	if err != nil && !os.IsNotExist(err) {
-		if client.IsErrConnectionFailed(err) && !privilege.IsPermissionError(err) {
-			return os.ErrNotExist
-		}
 		return err
 	}
 	configPath, err := cm.GetDefaultConfigPath()

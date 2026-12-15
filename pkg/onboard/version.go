@@ -17,7 +17,6 @@ import (
 	"text/tabwriter"
 
 	"github.com/accuknox/accuknox-cli-v2/pkg/common"
-	"github.com/accuknox/accuknox-cli-v2/pkg/privilege"
 )
 
 const kubearmorBinaryPath = "/opt/kubearmor/kubearmor"
@@ -78,9 +77,6 @@ func DetermineAgentVersions(long bool) error {
 		path := binNames[binName]
 		info, ok, err := GetAgentVersion(binName, path, manifest, imageMap)
 		if err != nil {
-			if privilege.IsPermissionError(err) {
-				return fmt.Errorf("reading %s version: %w", binName, err)
-			}
 			fmt.Println("failed to get version", binName, err)
 			continue
 		}
