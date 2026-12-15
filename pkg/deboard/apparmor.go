@@ -11,7 +11,8 @@ import (
 	"strings"
 )
 
-func cleanupAppArmorProfiles() error {
+// CleanupAppArmorProfiles removes stale KubeArmor profiles after KubeArmor stops.
+func CleanupAppArmorProfiles() error {
 	if runtime.GOOS != "linux" {
 		return nil
 	}

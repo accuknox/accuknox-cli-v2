@@ -26,7 +26,7 @@ func Deboard(nodeType onboard.NodeType, vmMode onboard.VMMode, dryRun bool) (con
 	}
 	defer func() {
 		if vmMode == onboard.VMMode_Docker || vmMode == onboard.VMMode_Systemd {
-			resultErr = errors.Join(resultErr, cleanupAppArmorProfiles())
+			resultErr = errors.Join(resultErr, CleanupAppArmorProfiles())
 		}
 	}()
 
