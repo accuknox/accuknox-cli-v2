@@ -5,6 +5,7 @@ import "testing"
 func TestGetImage(t *testing.T) {
 	tests := []struct {
 		name             string
+		mode             VMMode
 		customRegistry   string
 		defaultRegistry  string
 		defaultRepo      string
@@ -19,6 +20,7 @@ func TestGetImage(t *testing.T) {
 	}{
 		{
 			name:             "basic",
+			mode:             VMMode_Docker,
 			customRegistry:   "",
 			defaultRegistry:  "docker.io",
 			defaultRepo:      "kubearmor",
@@ -31,6 +33,7 @@ func TestGetImage(t *testing.T) {
 		},
 		{
 			name:             "custom image",
+			mode:             VMMode_Docker,
 			customRegistry:   "",
 			defaultRegistry:  "public.ecr.aws/k9v9d5v2",
 			defaultRepo:      "kubearmor",
@@ -43,6 +46,7 @@ func TestGetImage(t *testing.T) {
 		},
 		{
 			name:             "registry in default image != default registry",
+			mode:             VMMode_Docker,
 			customRegistry:   "",
 			defaultRegistry:  "docker.io",
 			defaultRepo:      "kubearmor",
@@ -55,6 +59,7 @@ func TestGetImage(t *testing.T) {
 		},
 		{
 			name:             "registry in custom image != default registry",
+			mode:             VMMode_Docker,
 			customRegistry:   "",
 			defaultRegistry:  "docker.io",
 			defaultRepo:      "kubearmor",
@@ -67,6 +72,7 @@ func TestGetImage(t *testing.T) {
 		},
 		{
 			name:             "no registry in custom image",
+			mode:             VMMode_Docker,
 			customRegistry:   "",
 			defaultRegistry:  "public.ecr.aws/k9v9d5v2",
 			defaultRepo:      "kubearmor",
@@ -79,6 +85,7 @@ func TestGetImage(t *testing.T) {
 		},
 		{
 			name:             "custom image without tag",
+			mode:             VMMode_Docker,
 			customRegistry:   "",
 			defaultRegistry:  "public.ecr.aws/k9v9d5v2",
 			defaultRepo:      "kubearmor",
@@ -91,6 +98,7 @@ func TestGetImage(t *testing.T) {
 		},
 		{
 			name:             "custom registry",
+			mode:             VMMode_Docker,
 			customRegistry:   "public.ecr.aws/k9v9d5v2",
 			defaultRegistry:  "docker.io",
 			defaultRepo:      "kubearmor",
@@ -103,6 +111,7 @@ func TestGetImage(t *testing.T) {
 		},
 		{
 			name:             "custom registry + custom image without repo",
+			mode:             VMMode_Docker,
 			customRegistry:   "public.ecr.aws/k9v9d5v2",
 			defaultRegistry:  "docker.io",
 			defaultRepo:      "kubearmor",
@@ -111,10 +120,11 @@ func TestGetImage(t *testing.T) {
 			customTag:        "",
 			defaultTag:       "v1.3.8",
 			preserveUpstream: false,
-			result:           "localhost:5000/kubearmor:v1.3.8",
+			result:           "public.ecr.aws/k9v9d5v2/kubearmor:v1.3.8",
 		},
 		{
 			name:             "custom registry + custom image with repo",
+			mode:             VMMode_Docker,
 			customRegistry:   "public.ecr.aws/k9v9d5v2",
 			defaultRegistry:  "docker.io",
 			defaultRepo:      "kubearmor",
@@ -123,10 +133,11 @@ func TestGetImage(t *testing.T) {
 			customTag:        "",
 			defaultTag:       "v1.3.8",
 			preserveUpstream: true,
-			result:           "localhost:5000/kubearmor/kubearmor:v1.3.8",
+			result:           "public.ecr.aws/k9v9d5v2/kubearmor/kubearmor:v1.3.8",
 		},
 		{
 			name:             "systemd custom registry",
+			mode:             VMMode_Systemd,
 			customRegistry:   "public.ecr.aws/k9v9d5v2",
 			defaultRegistry:  "docker.io",
 			defaultRepo:      "kubearmor",
@@ -141,6 +152,7 @@ func TestGetImage(t *testing.T) {
 		},
 		{
 			name:             "systemd custom registry + custom tag",
+			mode:             VMMode_Systemd,
 			customRegistry:   "public.ecr.aws/k9v9d5v2",
 			defaultRegistry:  "docker.io",
 			defaultRepo:      "kubearmor",
@@ -155,6 +167,7 @@ func TestGetImage(t *testing.T) {
 		},
 		{
 			name:             "systemd custom registry + custom tag + custom image without tag",
+			mode:             VMMode_Systemd,
 			customRegistry:   "public.ecr.aws/k9v9d5v2",
 			defaultRegistry:  "docker.io",
 			defaultRepo:      "kubearmor",
@@ -165,10 +178,11 @@ func TestGetImage(t *testing.T) {
 			tagPrefixToTrim:  "v",
 			tagSuffix:        "_linux-amd64",
 			preserveUpstream: true,
-			result:           "localhost:5000/kubearmor/kubearmor-systemd:1.0.0_linux-amd64",
+			result:           "public.ecr.aws/k9v9d5v2/kubearmor/kubearmor-systemd:1.0.0_linux-amd64",
 		},
 		{
 			name:             "systemd custom registry + no preserve upstream",
+			mode:             VMMode_Systemd,
 			customRegistry:   "public.ecr.aws/k9v9d5v2",
 			defaultRegistry:  "docker.io",
 			defaultRepo:      "kubearmor",
@@ -183,6 +197,7 @@ func TestGetImage(t *testing.T) {
 		},
 		{
 			name:             "systemd custom registry + custom image with custom repo",
+			mode:             VMMode_Systemd,
 			customRegistry:   "public.ecr.aws/k9v9d5v2",
 			defaultRegistry:  "docker.io",
 			defaultRepo:      "kubearmor",
@@ -193,14 +208,14 @@ func TestGetImage(t *testing.T) {
 			tagPrefixToTrim:  "v",
 			tagSuffix:        "_linux-amd64",
 			preserveUpstream: false,
-			result:           "localhost:5000/accuknox-systemd/kubearmor/kubearmor-systemd:1.0.0_linux-amd64",
+			result:           "public.ecr.aws/k9v9d5v2/kubearmor-systemd:1.0.0_linux-amd64",
 		},
 	}
 
 	for _, config := range tests {
 		t.Run(config.name, func(t *testing.T) {
 			result, err := getImage(
-				VMMode_Systemd,
+				config.mode,
 				config.customRegistry, config.defaultRegistry,
 				config.defaultRepo, config.customImage, config.defaultImage,
 				config.customTag, config.defaultTag, config.tagPrefixToTrim,

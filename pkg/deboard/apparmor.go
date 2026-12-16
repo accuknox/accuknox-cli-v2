@@ -11,8 +11,11 @@ import (
 	"strings"
 )
 
-// CleanupAppArmorProfiles removes stale KubeArmor profiles after KubeArmor stops.
-func CleanupAppArmorProfiles() error {
+// CleanupAppArmorProfiles removes KubeArmor AppArmor profiles.
+func CleanupAppArmorProfiles() (resultErr error) {
+	defer func() {
+		resultErr = appArmorCleanupError(resultErr)
+	}()
 	if runtime.GOOS != "linux" {
 		return nil
 	}
@@ -20,7 +23,7 @@ func CleanupAppArmorProfiles() error {
 	if loadedErr != nil && !os.IsNotExist(loadedErr) {
 		return loadedErr
 	}
-	// Never remove profiles while KubeArmor can still enforce or recreate them.
+	// Check that KubeArmor has stopped before removing its profiles.
 	processes, err := os.ReadDir("/proc")
 	if err != nil {
 		return err
@@ -79,8 +82,7 @@ func CleanupAppArmorProfiles() error {
 			failures = append(failures, err)
 		}
 	}
-	// Remove KubeArmor profiles with no file, without aa-remove-unknown's
-	// system-wide removal of unrelated runtime-generated profiles.
+	// Also unload KubeArmor profiles that no longer have a file.
 	loaded, err = os.ReadFile("/sys/kernel/security/apparmor/profiles")
 	if os.IsNotExist(err) {
 		return errors.Join(failures...)
@@ -100,4 +102,23 @@ func CleanupAppArmorProfiles() error {
 		}
 	}
 	return errors.Join(failures...)
+}
+
+type appArmorPermissionError struct {
+	cause error
+}
+
+func (e *appArmorPermissionError) Error() string {
+	return "Tried removing KubeArmor AppArmor profiles but got permission denied. Please run on the host with sudo:\n  sudo knoxctl vm cleanup --apparmor-profile"
+}
+
+func (e *appArmorPermissionError) Unwrap() error {
+	return e.cause
+}
+
+func appArmorCleanupError(err error) error {
+	if errors.Is(err, os.ErrPermission) {
+		return &appArmorPermissionError{cause: err}
+	}
+	return err
 }

@@ -97,8 +97,7 @@ func Deboard(nodeType onboard.NodeType, vmMode onboard.VMMode, dryRun bool) (con
 					"--volumes")
 			}
 			if err != nil {
-				// Compose may stop at a failure. Still attempt the remaining
-				// containers individually before reporting the collected errors.
+				// Try removing the remaining containers if compose down fails.
 				failures := []error{fmt.Errorf("removing Docker agents: %w", err)}
 				containers, volumes, listErr := GetInstalledObjects()
 				if listErr != nil {
@@ -112,7 +111,7 @@ func Deboard(nodeType onboard.NodeType, vmMode onboard.VMMode, dryRun bool) (con
 
 		err = os.RemoveAll(configPath)
 		if err != nil && !os.IsNotExist(err) {
-			return configPath, err
+			return configPath, cm.FileRemovalError(err, configPath, true)
 		}
 
 		return configPath, nil
@@ -235,7 +234,7 @@ func UninstallRRA() error {
 				return err
 			}
 		}
-		return os.RemoveAll(cm.RRAPath)
+		return cm.FileRemovalError(os.RemoveAll(cm.RRAPath), cm.RRAPath, true)
 	}
 
 	return deleteContainer(cm.RRA)
@@ -260,7 +259,7 @@ func UninstallImagescan() error {
 				return err
 			}
 		}
-		return os.RemoveAll(cm.ImageScanConfigPath)
+		return cm.FileRemovalError(os.RemoveAll(cm.ImageScanConfigPath), cm.ImageScanConfigPath, true)
 	}
 
 	// Delete docker service
@@ -287,7 +286,7 @@ func deleteContainer(serviceName string) error {
 	composeFilePath := filepath.Join(configPath, fmt.Sprintf("docker-compose_%s.yaml", serviceName))
 	if err := os.Remove(composeFilePath); err != nil {
 		if !os.IsNotExist(err) {
-			return err
+			return cm.FileRemovalError(err, composeFilePath, false)
 		}
 	} else {
 		removed = true
@@ -365,4 +364,11 @@ func getContainerObjects(containerNames []string) (map[string]dockerContainerTyp
 	}
 
 	return installedContainers, nil
+}
+
+func withPermissionGuidance(err error, guidance string) error {
+	if errors.Is(err, os.ErrPermission) {
+		return fmt.Errorf("%w\nAction: %s", err, guidance)
+	}
+	return err
 }

@@ -850,7 +850,7 @@ func DeboardSystemd(nodeType NodeType) error {
 				continue
 			}
 			if err := os.RemoveAll(path); err != nil {
-				failures = append(failures, err)
+				failures = append(failures, cm.FileRemovalError(err, path, true))
 			}
 		}
 		if len(failures) == failureCount {
@@ -862,7 +862,7 @@ func DeboardSystemd(nodeType NodeType) error {
 	err := os.Remove(knoxctlDir)
 	if err != nil && !os.IsNotExist(err) {
 		logger.Warn("Failed to remove dir %s: %s", knoxctlDir, err.Error())
-		failures = append(failures, err)
+		failures = append(failures, cm.FileRemovalError(err, knoxctlDir, false))
 	}
 
 	return errors.Join(failures...)

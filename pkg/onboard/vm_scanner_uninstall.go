@@ -8,6 +8,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	cm "github.com/accuknox/accuknox-cli-v2/pkg/common"
 )
 
 // UninstallVMScanner removes the native and legacy Linux Omni installation.
@@ -65,7 +67,7 @@ func uninstallVMScanner(ctx context.Context, unitDirs, dataPaths []string, run v
 	var cleanupErrors []error
 	for _, path := range unitPaths {
 		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-			cleanupErrors = append(cleanupErrors, fmt.Errorf("removing %s: %w", path, err))
+			cleanupErrors = append(cleanupErrors, cm.FileRemovalError(err, path, false))
 		}
 	}
 	if len(unitPaths) > 0 {
@@ -83,7 +85,7 @@ func uninstallVMScanner(ctx context.Context, unitDirs, dataPaths []string, run v
 			continue
 		}
 		if err := os.RemoveAll(path); err != nil {
-			cleanupErrors = append(cleanupErrors, fmt.Errorf("removing %s: %w", path, err))
+			cleanupErrors = append(cleanupErrors, cm.FileRemovalError(err, path, true))
 		}
 	}
 	if err := errors.Join(cleanupErrors...); err != nil {

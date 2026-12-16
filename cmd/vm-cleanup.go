@@ -10,6 +10,7 @@ import (
 
 var (
 	cleanupAppArmorProfile bool
+	cleanupAgents          bool
 	cleanupDryRun          bool
 )
 
@@ -17,12 +18,21 @@ var (
 var vmCleanupCmd = &cobra.Command{
 	Use:               "cleanup",
 	Short:             "Clean up VM resources",
-	Long:              "Clean up VM resources. AppArmor profile cleanup requires KubeArmor to be stopped.",
+	Long:              "Clean up VM resources. Agent file cleanup requires deboarding first. AppArmor profile cleanup requires KubeArmor to be stopped.",
+	Example:           "  sudo knoxctl vm cleanup --agents --dry-run\n  sudo knoxctl vm cleanup --agents\n  sudo knoxctl vm cleanup --agents --apparmor-profile",
 	Args:              cobra.NoArgs,
 	PersistentPreRunE: func(*cobra.Command, []string) error { return nil },
 	RunE: func(cmd *cobra.Command, args []string) error {
+		if !cleanupAppArmorProfile && !cleanupAgents {
+			return fmt.Errorf("no cleanup option selected; use --agents or --apparmor-profile")
+		}
+		if cleanupAgents {
+			if err := deboard.CleanupAgentFiles(cmd.Context(), cmd.OutOrStdout(), cleanupDryRun); err != nil {
+				return err
+			}
+		}
 		if !cleanupAppArmorProfile {
-			return fmt.Errorf("no cleanup option selected; use --apparmor-profile")
+			return nil
 		}
 		if cleanupDryRun {
 			fmt.Fprintln(cmd.OutOrStdout(), "Would remove KubeArmor AppArmor profiles.")
@@ -39,6 +49,7 @@ var vmCleanupCmd = &cobra.Command{
 }
 
 func init() {
+	vmCleanupCmd.Flags().BoolVar(&cleanupAgents, "agents", false, "Remove residual agent and scanner files after deboarding (Docker or systemd)")
 	vmCleanupCmd.Flags().BoolVar(&cleanupAppArmorProfile, "apparmor-profile", false, "Remove KubeArmor AppArmor profiles")
 	vmCleanupCmd.Flags().BoolVar(&cleanupDryRun, "dry-run", false, "Show cleanup without removing resources")
 	vmCmd.AddCommand(vmCleanupCmd)

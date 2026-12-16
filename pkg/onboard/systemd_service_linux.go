@@ -137,7 +137,7 @@ func StopSystemdService(serviceName string, skipDeleteDisable, force bool) error
 		if err := os.Remove(svcFilePath); err != nil {
 			if !os.IsNotExist(err) {
 				logger.Error("Failed to delete %s file: %v", serviceName, err)
-				return err
+				return cm.FileRemovalError(err, svcFilePath, false)
 			}
 		}
 
