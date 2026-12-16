@@ -4,7 +4,21 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 )
+
+// FileRemovalError adds a manual cleanup command when removal fails.
+func FileRemovalError(err error, path string, recursive bool) error {
+	if err == nil || os.IsNotExist(err) {
+		return err
+	}
+	flags := "-f"
+	if recursive {
+		flags = "-rf"
+	}
+	quotedPath := "'" + strings.ReplaceAll(path, "'", "'\"'\"'") + "'"
+	return fmt.Errorf("%w\nTo remove the remaining files, run:\n  sudo rm %s -- %s", err, flags, quotedPath)
+}
 
 func CleanAndRead(filePath string) ([]byte, error) {
 	cleanPath := filepath.Clean(filePath)
