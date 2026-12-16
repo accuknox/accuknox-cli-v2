@@ -1,13 +1,12 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
-	"os"
 
 	"github.com/accuknox/accuknox-cli-v2/pkg/deboard"
 	"github.com/accuknox/accuknox-cli-v2/pkg/logger"
 	"github.com/accuknox/accuknox-cli-v2/pkg/onboard"
-	"github.com/fatih/color"
 	"github.com/spf13/cobra"
 )
 
@@ -17,36 +16,21 @@ var deboardNodeCmd = &cobra.Command{
 	Short: "Deboard a worker node",
 	Long:  "Deboard a worker node",
 	RunE: func(cmd *cobra.Command, args []string) error {
-
 		if vmMode == "" {
-			// look for systemd and docker mode
 			vmMode = onboard.VMMode_Systemd
 			if onboard.IsDeployed(onboard.VMMode_Docker) {
 				vmMode = onboard.VMMode_Docker
 			}
 		}
-
-		switch vmMode {
-		case onboard.VMMode_Systemd:
-			_, err := deboard.Deboard(onboard.NodeType_WorkerNode, vmMode, dryRun)
-			if err != nil {
-				logger.Error("Failed to deboard worker node: %s", err.Error())
-				return err
-			}
-		case onboard.VMMode_Docker:
-			configPath, err := deboard.Deboard(onboard.NodeType_WorkerNode, vmMode, dryRun)
-			if err != nil && os.IsPermission(err) {
-				logger.Warn("Please remove any remaining resources at %s", configPath)
-			} else if err != nil {
-				return fmt.Errorf("%s", color.RedString("Failed to deboard worker node: %s", err.Error()))
-			}
-		default:
-			return fmt.Errorf("%s", color.RedString("vm mode: %s invalid, accepted values (docker/systemd)", vmMode))
+		if vmMode != onboard.VMMode_Systemd && vmMode != onboard.VMMode_Docker {
+			return fmt.Errorf("vm mode: %s invalid, accepted values (docker/systemd)", vmMode)
 		}
+		_, err := deboard.Deboard(onboard.NodeType_WorkerNode, vmMode, dryRun)
 		if disableVMScan && !dryRun {
-			if err := deboard.UninstallScannersWithOutput(cmd.Context(), cmd.OutOrStdout()); err != nil {
-				return err
-			}
+			err = errors.Join(err, deboard.UninstallScannersWithOutput(cmd.Context(), cmd.OutOrStdout()))
+		}
+		if err != nil {
+			return fmt.Errorf("worker node deboarding partially failed; successful removals are listed above:\n%w", err)
 		}
 		logger.PrintSuccess("Worker node deboarded successfully.")
 		return nil
