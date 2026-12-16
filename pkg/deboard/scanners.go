@@ -10,8 +10,7 @@ import (
 	"github.com/accuknox/accuknox-cli-v2/pkg/onboard"
 )
 
-// UninstallScanners attempts every scanner even if another uninstall fails.
-// Missing installations are expected, including on repeated deboarding.
+// UninstallScanners removes all installed scanners.
 func UninstallScanners(ctx context.Context) error {
 	return UninstallScannersWithOutput(ctx, os.Stdout)
 }
@@ -93,10 +92,28 @@ func uninstallScanners(scanners []scannerUninstaller, output io.Writer) error {
 			fmt.Fprintf(output, "%s is not installed; skipping.\n", scanner.name)
 		case err != nil:
 			fmt.Fprintf(output, "Failed to remove %s.\n", scanner.name)
+			err = withPermissionGuidance(err, fmt.Sprintf(
+				"Could not check or remove %s. Run on the host:\n  sudo knoxctl deboard vm scanner %s\n"+
+					"For Docker scanners, use the same config directory and Docker context.\n"+
+					"To skip scanner removal during node deboarding, use --disbale-vmscan=false; scanners may continue running.",
+				scanner.name, scannerRemovalFlag(scanner.name)))
 			failures = append(failures, fmt.Errorf("removing %s: %w", scanner.name, err))
 		default:
 			fmt.Fprintf(output, "%s removed successfully.\n", scanner.name)
 		}
 	}
 	return errors.Join(failures...)
+}
+
+func scannerRemovalFlag(name string) string {
+	switch name {
+	case "VM scanner":
+		return "--vm-scanner"
+	case "RRA":
+		return "--rra-scan"
+	case "image scanner":
+		return "--image-scan"
+	default:
+		return "--all"
+	}
 }

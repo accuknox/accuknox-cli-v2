@@ -1,7 +1,8 @@
 package cmd
 
 import (
-	"os"
+	"errors"
+	"fmt"
 
 	"github.com/accuknox/accuknox-cli-v2/pkg/deboard"
 	"github.com/accuknox/accuknox-cli-v2/pkg/logger"
@@ -15,38 +16,21 @@ var deboardCpNodeCmd = &cobra.Command{
 	Short: "Deboard control plane node",
 	Long:  "Deboard control plane node",
 	RunE: func(cmd *cobra.Command, args []string) error {
-
 		if vmMode == "" {
 			vmMode = onboard.VMMode_Systemd
 			if onboard.IsDeployed(onboard.VMMode_Docker) {
 				vmMode = onboard.VMMode_Docker
 			}
 		}
-
-		switch vmMode {
-		case onboard.VMMode_Systemd:
-			_, err := deboard.Deboard(onboard.NodeType_ControlPlane, vmMode, dryRun)
-			if err != nil {
-				logger.Error("Failed to deboard control plane node: %s", err.Error())
-				return err
-			}
-
-		case onboard.VMMode_Docker:
-			configPath, err := deboard.Deboard(onboard.NodeType_ControlPlane, vmMode, dryRun)
-			if err != nil && os.IsPermission(err) {
-				logger.Warn("Please remove any remaining resources at %s", configPath)
-			} else if err != nil {
-				logger.Error("Failed to deboard control plane node: %s", err.Error())
-				return err
-			}
-
-		default:
-			logger.Error("vm mode: %s invalid, accepted values (docker/systemd)", vmMode)
+		if vmMode != onboard.VMMode_Systemd && vmMode != onboard.VMMode_Docker {
+			return fmt.Errorf("vm mode: %s invalid, accepted values (docker/systemd)", vmMode)
 		}
+		_, err := deboard.Deboard(onboard.NodeType_ControlPlane, vmMode, dryRun)
 		if disableVMScan && !dryRun {
-			if err := deboard.UninstallScannersWithOutput(cmd.Context(), cmd.OutOrStdout()); err != nil {
-				return err
-			}
+			err = errors.Join(err, deboard.UninstallScannersWithOutput(cmd.Context(), cmd.OutOrStdout()))
+		}
+		if err != nil {
+			return fmt.Errorf("control plane node deboarding partially failed; successful removals are listed above:\n%w", err)
 		}
 		logger.PrintSuccess("Control plane node deboarded successfully.")
 		return nil

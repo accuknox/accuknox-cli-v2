@@ -2,7 +2,6 @@ package version
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -10,9 +9,7 @@ import (
 	"strings"
 
 	"github.com/accuknox/accuknox-cli-v2/pkg/onboard"
-	"github.com/accuknox/accuknox-cli-v2/pkg/privilege"
 	"github.com/kubearmor/kubearmor-client/k8s"
-	"github.com/moby/moby/client"
 )
 
 var (
@@ -62,10 +59,7 @@ func PrintVersion(c *k8s.Client, o Option) error {
 			}
 			return nil
 		}
-		if err != nil && (errors.Is(err, os.ErrPermission) || !client.IsErrConnectionFailed(err)) {
-			if privilege.IsPermissionError(err) {
-				return err
-			}
+		if err != nil {
 			fmt.Fprintf(os.Stderr, "Warning: Docker agent versions unavailable: %v\n", err)
 		}
 	}
