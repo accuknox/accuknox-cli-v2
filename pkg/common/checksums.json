@@ -30,6 +30,11 @@
                     "version": "1.7.5",
                     "platform": "linux-amd64",
                     "md5": "0c9e6e1d5b09140de84f6187438372d1"
+                },
+                {
+                    "version": "1.7.8",
+                    "platform": "linux-amd64",
+                    "md5": "e9c18c583169cb9b4b22207b3d00e0a4"
                 }
             ]
         },
@@ -136,6 +141,11 @@
                     "version": "0.2.1",
                     "platform": "linux-amd64",
                     "md5": "0d56cec0513f3c7232c668fc403be048"
+                },
+                {
+                    "version": "0.2.3",
+                    "platform": "linux-amd64",
+                    "md5": "fcac65a587334663d3fb3478cd02d812"
                 }
             ]
         },
