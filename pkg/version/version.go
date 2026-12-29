@@ -33,11 +33,9 @@ func PrintVersion(c *k8s.Client, o Option) error {
 	if o.VMMode != "" && o.VMMode != "auto" && o.VMMode != "docker" && o.VMMode != "systemd" {
 		return fmt.Errorf("--vm-mode must be auto, docker, or systemd")
 	}
-	if o.Long {
-		fmt.Printf("knoxctl's version: %s (Built on %s)\n", GitSummary, BuildDate)
-	} else {
-		fmt.Printf("knoxctl's version: %s\n", GitSummary)
-	}
+
+	fmt.Printf("knoxctl's version: %s (Built on %s)\n", GitSummary, BuildDate)
+
 	fmt.Println()
 
 	if o.LatestRelease {
@@ -59,7 +57,7 @@ func PrintVersion(c *k8s.Client, o Option) error {
 			}
 			return nil
 		}
-		if err != nil {
+		if err != nil && o.Long {
 			fmt.Fprintf(os.Stderr, "Warning: Docker agent versions unavailable: %v\n", err)
 		}
 	}
