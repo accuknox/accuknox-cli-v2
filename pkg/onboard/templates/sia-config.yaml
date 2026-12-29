@@ -29,6 +29,9 @@ state-agent:
 k8s:
   enable: false
 
+billable-units:
+  enable: true
+
 tls:
   enabled: {{ or .TlsEnabled .RMQEnabled }}
   state-topic: {{.StateEventTopic}}
