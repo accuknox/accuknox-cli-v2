@@ -143,11 +143,6 @@
                     "md5": "0d56cec0513f3c7232c668fc403be048"
                 },
                 {
-                    "version": "0.2.4",
-                    "platform": "linux-amd64",
-                    "md5": "6939c2aecd71d07688e3f02815a0ebac"
-                },
-                {
                     "version": "0.2.3",
                     "platform": "linux-amd64",
                     "md5": "fcac65a587334663d3fb3478cd02d812"
@@ -207,11 +202,6 @@
                     "version": "0.12.0",
                     "platform": "linux-amd64",
                     "md5": "545e198e8e2915c9394d696487881294"
-                },
-                {
-                    "version": "0.12.3",
-                    "platform": "linux-amd64",
-                    "md5": "5fdb9cb0c2402597f95213c93b8231e3"
                 }
             ]
         },
@@ -263,11 +253,6 @@
                     "version": "0.10.3",
                     "platform": "linux-amd64",
                     "md5": "9f2b4d58908aee3ac2fb199a476a21c7"
-                },
-                {
-                    "version": "0.10.5",
-                    "platform": "linux-amd64",
-                    "md5": "bf2fcbb26ea434bec5799d6544263c6b"
                 }
             ]
         },
@@ -319,11 +304,6 @@
                     "version": "0.9.3",
                     "platform": "linux-amd64",
                     "md5": "1ca63bca8de1280b602d0ec506d89e66"
-                },
-                {
-                    "version": "0.9.6",
-                    "platform": "linux-amd64",
-                    "md5": "d3a976da8c535992d9abbda8ace0e51f"
                 }
             ]
         },
