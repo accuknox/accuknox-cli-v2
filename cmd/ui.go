@@ -13,6 +13,7 @@ import (
 
 var uiAddr string
 var uiPort int
+var uiInsecure bool
 
 var uiCmd = &cobra.Command{
 	Use:   "ui",
@@ -32,13 +33,14 @@ var uiCmd = &cobra.Command{
 		if cmd.Flags().Changed("port") {
 			addr = fmt.Sprintf("0.0.0.0:%d", uiPort)
 		}
-		srv := ui.NewServer(addr, ver)
+		srv := ui.NewServer(addr, ver, uiInsecure)
 		return srv.Start()
 	},
 }
 
 func init() {
 	rootCmd.AddCommand(uiCmd)
+	uiCmd.Flags().BoolVar(&uiInsecure, "insecure", false, "Skip TLS certificate verification for BOM control-plane requests")
 	uiCmd.Flags().StringVar(&uiAddr, "addr", "0.0.0.0:10100", "Address and port for the UI server to listen on")
 	uiCmd.Flags().IntVar(&uiPort, "port", 10100, "Port for the UI server to listen on (overrides --addr port)")
 }
