@@ -245,7 +245,7 @@ func (s *Server) handleFetchProjects(w http.ResponseWriter, r *http.Request) {
 	}
 
 	apiURL := strings.TrimRight(bs.ControlPlane, "/") +
-		"/api/v1/sbom/projects?page=1&page_size=100"
+		"/api/v1/xbom/projects?page=1&page_size=100"
 
 	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, apiURL, nil) // #nosec G107
 	if err != nil {
@@ -352,9 +352,10 @@ func (s *Server) handlePublishBOM(w http.ResponseWriter, r *http.Request, bomTyp
 
 	// All BOM types use the same upload endpoint.
 	apiURL := strings.TrimRight(bs.ControlPlane, "/") +
-		"/api/v1/sbom/bomfiles/upload" +
+		"/api/v1/xbom/upload" +
 		"?project_id=" + url.QueryEscape(bs.Project) +
 		"&label_id=" + url.QueryEscape(bs.Label) +
+		"&xbom_type=" + url.QueryEscape(bomType) +
 		"&save_to_s3=true"
 
 	httpReq, err := http.NewRequestWithContext(r.Context(), http.MethodPost, apiURL, &buf) // #nosec G107
