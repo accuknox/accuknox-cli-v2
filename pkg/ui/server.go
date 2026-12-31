@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -29,9 +30,10 @@ import (
 
 // Server is the knoxctl embedded web UI HTTP server.
 type Server struct {
-	addr    string
-	version string
-	mux     *http.ServeMux
+	addr         string
+	version      string
+	mux          *http.ServeMux
+	bomTransport *http.Transport
 }
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -92,11 +94,21 @@ func saveAppConfig(cfg AppConfig) error {
 }
 
 // NewServer creates a new Server listening on addr (e.g. "0.0.0.0:10100").
-func NewServer(addr, version string) *Server {
-	s := &Server{addr: addr, version: version}
+// insecure disables certificate verification for BOM control-plane requests only.
+func NewServer(addr, version string, insecure bool) *Server {
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	if insecure {
+		transport.TLSClientConfig = &tls.Config{InsecureSkipVerify: true} // #nosec G402 -- explicitly enabled by ui --insecure
+	}
+	s := &Server{addr: addr, version: version, bomTransport: transport}
 	s.mux = http.NewServeMux()
 	s.registerRoutes()
 	return s
+}
+
+// bomClient uses the server's TLS policy only for BOM control-plane requests.
+func (s *Server) bomClient(timeout time.Duration) *http.Client {
+	return &http.Client{Timeout: timeout, Transport: s.bomTransport}
 }
 
 // Start starts the HTTP server and opens the UI in the default browser.
@@ -233,7 +245,7 @@ func (s *Server) handleFetchProjects(w http.ResponseWriter, r *http.Request) {
 	}
 
 	apiURL := strings.TrimRight(bs.ControlPlane, "/") +
-		"/api/v1/sbom/projects?page=1&page_size=100"
+		"/api/v1/xbom/projects?page=1&page_size=100"
 
 	req, err := http.NewRequestWithContext(r.Context(), http.MethodGet, apiURL, nil) // #nosec G107
 	if err != nil {
@@ -243,7 +255,7 @@ func (s *Server) handleFetchProjects(w http.ResponseWriter, r *http.Request) {
 	req.Header.Set("Authorization", "Bearer "+bs.Token)
 	req.Header.Set("Accept", "application/json")
 
-	client := &http.Client{Timeout: 30 * time.Second}
+	client := s.bomClient(30 * time.Second)
 	resp, err := client.Do(req)
 	if err != nil {
 		writeErr(w, "failed to fetch projects: "+err.Error())
@@ -280,7 +292,7 @@ func (s *Server) handleFetchLabels(w http.ResponseWriter, r *http.Request) {
 	req.Header.Set("Authorization", "Bearer "+bs.Token)
 	req.Header.Set("Accept", "application/json")
 
-	client := &http.Client{Timeout: 30 * time.Second}
+	client := s.bomClient(30 * time.Second)
 	resp, err := client.Do(req)
 	if err != nil {
 		writeErr(w, "failed to fetch labels: "+err.Error())
@@ -340,9 +352,10 @@ func (s *Server) handlePublishBOM(w http.ResponseWriter, r *http.Request, bomTyp
 
 	// All BOM types use the same upload endpoint.
 	apiURL := strings.TrimRight(bs.ControlPlane, "/") +
-		"/api/v1/sbom/bomfiles/upload" +
+		"/api/v1/xbom/upload" +
 		"?project_id=" + url.QueryEscape(bs.Project) +
 		"&label_id=" + url.QueryEscape(bs.Label) +
+		"&xbom_type=" + url.QueryEscape(bomType) +
 		"&save_to_s3=true"
 
 	httpReq, err := http.NewRequestWithContext(r.Context(), http.MethodPost, apiURL, &buf) // #nosec G107
@@ -354,7 +367,7 @@ func (s *Server) handlePublishBOM(w http.ResponseWriter, r *http.Request, bomTyp
 	httpReq.Header.Set("Authorization", "Bearer "+bs.Token)
 	httpReq.Header.Set("Accept", "application/json")
 
-	client := &http.Client{Timeout: 2 * time.Minute}
+	client := s.bomClient(2 * time.Minute)
 	resp, err := client.Do(httpReq)
 	if err != nil {
 		writeErr(w, "publish request failed: "+err.Error())
